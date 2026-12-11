@@ -17,9 +17,16 @@ const UPDATE_FIELDS = [
 const PAGE_SIZE_DEFAULT = 12;
 
 const serializeListing = (listing) => {
-  const owner = listing.owner && typeof listing.owner === 'object' &&
-    typeof listing.owner.name === 'string'
-    ? { name: listing.owner.name }
+  const ownerId = listing.owner && typeof listing.owner === 'object'
+    ? listing.owner._id || listing.owner.id
+    : listing.owner;
+  const owner = ownerId
+    ? {
+        id: ownerId.toString(),
+        ...(typeof listing.owner === 'object' && typeof listing.owner.name === 'string'
+          ? { name: listing.owner.name }
+          : {}),
+      }
     : undefined;
 
   return {
@@ -172,7 +179,7 @@ export const updateListing = async (req, res, next) => {
       const lock = await Listing.findOneAndUpdate(
         { _id: req.params.id, owner: req.user.id, status: { $ne: 'RESERVED' } },
         { $inc: { requestSequence: 1 } },
-        { new: true, session },
+        { returnDocument: 'after', session },
       );
       if (!lock) {
         const existing = await Listing.findById(req.params.id).session(session);
@@ -224,7 +231,7 @@ export const deleteListing = async (req, res, next) => {
       const listing = await Listing.findOneAndUpdate(
         { _id: req.params.id, owner: req.user.id, status: { $ne: 'RESERVED' } },
         { $inc: { requestSequence: 1 } },
-        { new: true, session },
+        { returnDocument: 'after', session },
       );
       if (!listing) {
         const result = await findOwnedListing(req.params.id, req.user.id, session);

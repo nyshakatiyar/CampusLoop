@@ -6,6 +6,10 @@ import User from '../models/User.js';
 const RECENT_LIMIT_DEFAULT = 5;
 
 const countFromFacet = (facet) => facet?.[0]?.count || 0;
+const serializeRecentRequest = (request) => {
+  const { _id, ...fields } = request;
+  return { id: _id.toString(), ...fields };
+};
 
 const requestJoinStages = (userCollection, listingCollection) => [
   {
@@ -176,8 +180,8 @@ export const getDashboard = async (req, res, next) => {
         createdAt: listing.createdAt,
         updatedAt: listing.updatedAt,
       })),
-      recentIncomingRequests: requestData.recentIncoming || [],
-      recentOutgoingRequests: requestData.recentOutgoing || [],
+      recentIncomingRequests: (requestData.recentIncoming || []).map(serializeRecentRequest),
+      recentOutgoingRequests: (requestData.recentOutgoing || []).map(serializeRecentRequest),
       recentLimit,
     });
   } catch (error) {

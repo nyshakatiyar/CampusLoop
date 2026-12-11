@@ -113,6 +113,10 @@ test('dashboard returns profile, status counts, all-status owned listings, and s
   });
   assert.equal(response.body.profile.passwordHash, undefined);
   assert.equal(response.body.recentOwnedListings[0].status, 'UNAVAILABLE');
+  assert.equal(response.body.recentIncomingRequests[0].id, requestId);
+  assert.equal(response.body.recentIncomingRequests[0]._id, undefined);
+  assert.equal(response.body.recentIncomingRequests[0].listing.id, listingId);
+  assert.equal(response.body.recentIncomingRequests[0].requester.id, userId);
   assert.equal(response.body.recentIncomingRequests[0].requester.email, undefined);
   assert.equal(response.body.recentLimit, 7);
   const ownedFacet = data.listingPipeline()[1].$facet.recentOwned;

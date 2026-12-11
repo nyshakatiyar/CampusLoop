@@ -21,11 +21,13 @@ const validBorrowDates = {
 
 const tokenFor = (id) => jwt.sign({ id }, testJwtSecret, { expiresIn: '1h' });
 const asUser = (builder, id) => builder.set('Authorization', `Bearer ${tokenFor(id)}`);
-const mockTransaction = (t, withTransaction = async (operation) => operation()) =>
-  t.mock.method(mongoose, 'startSession', async () => ({
-    withTransaction,
-    endSession: async () => {},
-  }));
+const mockTransaction = (t) => {
+  const session = {};
+  session.withTransaction = async (operation) => operation(session);
+  session.endSession = async () => {};
+  t.mock.method(mongoose, 'startSession', async () => session);
+  return session;
+};
 const queryResult = (result) => ({
   session: async () => result,
 });
@@ -179,7 +181,7 @@ test('non-BORROW requests reject borrowing dates', async (t) => {
 });
 
 test('only the owner can accept or reject a pending request', async (t) => {
-  mockTransaction(t);
+  const session = mockTransaction(t);
   const pending = {
     _id: requestId,
     listing: listingId,
@@ -188,10 +190,11 @@ test('only the owner can accept or reject a pending request', async (t) => {
     status: 'PENDING',
   };
   t.mock.method(ExchangeRequest, 'findById', () => queryResult(pending));
-  t.mock.method(Listing, 'findOneAndUpdate', async () => ({
-    _id: listingId,
-    status: 'RESERVED',
-  }));
+  let updateOptions;
+  t.mock.method(Listing, 'findOneAndUpdate', async (filter, update, options) => {
+    updateOptions = options;
+    return { _id: listingId, status: 'RESERVED' };
+  });
   t.mock.method(ExchangeRequest, 'findOneAndUpdate', async () => ({ ...pending, status: 'ACCEPTED' }));
   t.mock.method(ExchangeRequest, 'updateMany', async () => ({ modifiedCount: 0 }));
 
@@ -206,6 +209,8 @@ test('only the owner can accept or reject a pending request', async (t) => {
     ownerId,
   );
   assert.equal(accepted.status, 200);
+  assert.equal(updateOptions.returnDocument, 'after');
+  assert.equal(updateOptions.session, session);
 
   const rejected = await asUser(
     request(app).patch(`/api/requests/${requestId}/reject`),
@@ -359,9 +364,13 @@ test('completed BORROW listings return to ACTIVE and invalid transitions conflic
 });
 
 test('transaction unavailability fails without performing non-atomic writes', async (t) => {
-  mockTransaction(t, async () => {
-    throw new Error('transaction unavailable');
-  });
+  const session = { endSession: async () => {} };
+  t.mock.method(mongoose, 'startSession', async () => ({
+    ...session,
+    withTransaction: async () => {
+      throw new Error('transaction unavailable');
+    },
+  }));
   const listingWrite = t.mock.method(Listing, 'findOneAndUpdate', async () => {
     assert.fail('database write should not run when transaction fails before callback');
   });
@@ -401,6 +410,10 @@ test('my requests endpoint requires auth and returns safe incoming/outgoing data
   assert.equal(response.body.incoming[0].requester.email, undefined);
   assert.equal(response.body.outgoing[0].owner.email, undefined);
   assert.equal(response.body.incoming[0].listing.imageUrl, undefined);
+  assert.equal(response.body.incoming[0].id, requestId);
+  assert.equal(response.body.incoming[0]._id, undefined);
+  assert.equal(response.body.incoming[0].listing.id, listingId);
+  assert.equal(response.body.incoming[0].requester.id, requesterId);
   assert.equal(response.body.pagination.limit, 1);
 });
 

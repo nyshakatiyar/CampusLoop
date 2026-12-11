@@ -16,7 +16,7 @@ const serializeRequest = (request) => ({
   listing: request.listing && typeof request.listing === 'object' &&
     typeof request.listing.title === 'string'
     ? {
-        id: request.listing._id?.toString(),
+        id: (request.listing.id || request.listing._id)?.toString(),
         title: request.listing.title,
         category: request.listing.category,
         type: request.listing.type,
@@ -28,11 +28,17 @@ const serializeRequest = (request) => ({
     : request.listing?.toString(),
   requester: request.requester && typeof request.requester === 'object' &&
     typeof request.requester.name === 'string'
-    ? { id: request.requester._id?.toString(), name: request.requester.name }
+    ? {
+        id: (request.requester.id || request.requester._id)?.toString(),
+        name: request.requester.name,
+      }
     : request.requester?.toString(),
   owner: request.owner && typeof request.owner === 'object' &&
     typeof request.owner.name === 'string'
-    ? { id: request.owner._id?.toString(), name: request.owner.name }
+    ? {
+        id: (request.owner.id || request.owner._id)?.toString(),
+        name: request.owner.name,
+      }
     : request.owner?.toString(),
   message: request.message,
   ...(request.requestedFrom ? { requestedFrom: request.requestedFrom } : {}),

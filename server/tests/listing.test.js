@@ -24,11 +24,13 @@ const validListing = {
 
 const tokenFor = (id = ownerId) => jwt.sign({ id }, testJwtSecret, { expiresIn: '1h' });
 const asOwner = (requestBuilder) => requestBuilder.set('Authorization', `Bearer ${tokenFor()}`);
-const mockTransaction = (t) =>
-  t.mock.method(mongoose, 'startSession', async () => ({
-    withTransaction: async (operation) => operation(),
-    endSession: async () => {},
-  }));
+const mockTransaction = (t) => {
+  const session = {};
+  session.withTransaction = async (operation) => operation(session);
+  session.endSession = async () => {};
+  t.mock.method(mongoose, 'startSession', async () => session);
+  return session;
+};
 const sessionQuery = (result) => ({
   session: async () => result,
 });
@@ -68,7 +70,7 @@ test('authenticated student can create a listing with server-derived owner and c
   assert.equal(savedListing.owner.toString(), ownerId);
   assert.equal(savedListing.campus, 'North Campus');
   assert.equal(savedListing.status, 'ACTIVE');
-  assert.equal(validResponse.body.listing.owner, undefined);
+  assert.deepEqual(validResponse.body.listing.owner, { id: ownerId });
   assert.equal(validResponse.body.listing.campus, 'North Campus');
 });
 
@@ -122,7 +124,7 @@ test('model validation rejects non-finite prices without database access', async
 });
 
 test('owner can update a listing and complete-document validation rejects mismatched price', async (t) => {
-  mockTransaction(t);
+  const session = mockTransaction(t);
   const listing = {
     _id: listingId,
     owner: ownerId,
@@ -138,13 +140,19 @@ test('owner can update a listing and complete-document validation rejects mismat
     },
     async save() { return this; },
   };
-  t.mock.method(Listing, 'findOneAndUpdate', async () => listing);
+  let updateOptions;
+  t.mock.method(Listing, 'findOneAndUpdate', async (filter, update, options) => {
+    updateOptions = options;
+    return listing;
+  });
   t.mock.method(ExchangeRequest, 'exists', () => existsQuery(false));
 
   const response = await asOwner(
     request(app).patch(`/api/listings/${listingId}`).send({ title: 'Updated calculator' }),
   );
   assert.equal(response.status, 200);
+  assert.equal(updateOptions.returnDocument, 'after');
+  assert.equal(updateOptions.session, session);
   assert.equal(response.body.listing.title, 'Updated calculator');
 
   const invalidResponse = await asOwner(
@@ -230,7 +238,7 @@ test('browse filters search and prices, restricts to ACTIVE, and applies bounded
     limit(value) { capturedLimit = value; return this; },
     lean: async () => [{
       _id: listingId,
-      owner: { name: 'Student', email: 'private@example.edu' },
+      owner: { _id: ownerId, name: 'Student', email: 'private@example.edu' },
       ...validListing,
       campus: 'North Campus',
       status: 'ACTIVE',

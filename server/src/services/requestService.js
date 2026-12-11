@@ -39,7 +39,7 @@ export const createExchangeRequest = async ({
     const listing = await Listing.findOneAndUpdate(
       { _id: listingId, status: 'ACTIVE' },
       { $inc: { requestSequence: 1 } },
-      { new: true, session },
+      { returnDocument: 'after', session },
     );
     if (!listing) {
       const exists = await Listing.exists({ _id: listingId }).session(session);
@@ -106,14 +106,14 @@ export const acceptExchangeRequest = ({ requestId, ownerId }) =>
     const listing = await Listing.findOneAndUpdate(
       { _id: request.listing, owner: ownerId, status: 'ACTIVE' },
       { $set: { status: 'RESERVED' } },
-      { new: true, session },
+      { returnDocument: 'after', session },
     );
     if (!listing) fail(409, 'Listing is no longer available for reservation.');
 
     const accepted = await Request.findOneAndUpdate(
       { _id: request._id, owner: ownerId, status: 'PENDING' },
       { $set: { status: 'ACCEPTED' } },
-      { new: true, session },
+      { returnDocument: 'after', session },
     );
     if (!accepted) fail(409, 'Request is no longer pending.');
 
@@ -131,7 +131,7 @@ export const rejectExchangeRequest = ({ requestId, ownerId }) =>
     const rejected = await Request.findOneAndUpdate(
       { _id: request._id, owner: ownerId, status: 'PENDING' },
       { $set: { status: 'REJECTED' }, $unset: { activeRequestKey: 1 } },
-      { new: true, session },
+      { returnDocument: 'after', session },
     );
     if (!rejected) fail(409, 'Request is no longer pending.');
     return rejected;
@@ -156,7 +156,7 @@ export const cancelExchangeRequest = ({ requestId, userId }) =>
       const listing = await Listing.findOneAndUpdate(
         { _id: request.listing, status: 'RESERVED' },
         { $set: { status: 'ACTIVE' } },
-        { new: true, session },
+        { returnDocument: 'after', session },
       );
       if (!listing) fail(409, 'The listing reservation is no longer active.');
     }
@@ -164,7 +164,7 @@ export const cancelExchangeRequest = ({ requestId, userId }) =>
     const cancelled = await Request.findOneAndUpdate(
       { _id: request._id, status: request.status, $or: [{ requester: userId }, { owner: userId }] },
       { $set: { status: 'CANCELLED' }, $unset: { activeRequestKey: 1 } },
-      { new: true, session },
+      { returnDocument: 'after', session },
     );
     if (!cancelled) fail(409, 'Request state changed; try again.');
     return cancelled;
@@ -180,7 +180,7 @@ export const completeExchangeRequest = ({ requestId, ownerId }) =>
     const listing = await Listing.findOneAndUpdate(
       { _id: request.listing, owner: ownerId, status: 'RESERVED' },
       { $set: { status: 'ACTIVE' } },
-      { new: true, session },
+      { returnDocument: 'after', session },
     );
     if (!listing) fail(409, 'The listing reservation is no longer active.');
     if (listing.type !== 'BORROW') {
@@ -191,7 +191,7 @@ export const completeExchangeRequest = ({ requestId, ownerId }) =>
     const completed = await Request.findOneAndUpdate(
       { _id: request._id, owner: ownerId, status: 'ACCEPTED' },
       { $set: { status: 'COMPLETED' }, $unset: { activeRequestKey: 1 } },
-      { new: true, session },
+      { returnDocument: 'after', session },
     );
     if (!completed) fail(409, 'Request state changed; try again.');
     return completed;
