@@ -1,5 +1,7 @@
 import Listing from '../models/Listing.js';
 import User from '../models/User.js';
+import Request from '../models/Request.js';
+import { runInTransaction } from '../services/requestService.js';
 
 const UPDATE_FIELDS = [
   'title',
@@ -152,8 +154,8 @@ export const getListing = async (req, res, next) => {
   }
 };
 
-const findOwnedListing = async (id, ownerId) => {
-  const listing = await Listing.findById(id);
+const findOwnedListing = async (id, ownerId, session) => {
+  const listing = await Listing.findById(id).session(session);
   if (!listing) return { response: { status: 404, message: 'Listing not found.' } };
   if (!sameId(listing.owner, ownerId)) {
     return { response: { status: 403, message: 'You cannot modify this listing.' } };
@@ -166,20 +168,36 @@ const findOwnedListing = async (id, ownerId) => {
 
 export const updateListing = async (req, res, next) => {
   try {
-    const result = await findOwnedListing(req.params.id, req.user.id);
-    if (result.response) {
-      return res.status(result.response.status).json({
-        success: false,
-        message: result.response.message,
-      });
-    }
+    const listing = await runInTransaction(async (session) => {
+      const lock = await Listing.findOneAndUpdate(
+        { _id: req.params.id, owner: req.user.id, status: { $ne: 'RESERVED' } },
+        { $inc: { requestSequence: 1 } },
+        { new: true, session },
+      );
+      if (!lock) {
+        const existing = await Listing.findById(req.params.id).session(session);
+        if (!existing) throw Object.assign(new Error('Listing not found.'), { status: 404 });
+        if (!sameId(existing.owner, req.user.id)) {
+          throw Object.assign(new Error('You cannot modify this listing.'), { status: 403 });
+        }
+        throw Object.assign(new Error('Reserved listings cannot be modified.'), { status: 409 });
+      }
 
-    const { listing } = result;
-    for (const field of UPDATE_FIELDS) {
-      if (Object.hasOwn(req.body, field)) listing[field] = req.body[field];
-    }
-    await listing.validate();
-    await listing.save();
+      const hasActiveRequests = await Request.exists({
+        listing: lock._id,
+        status: { $in: ['PENDING', 'ACCEPTED'] },
+      }).session(session);
+      if (hasActiveRequests) {
+        throw Object.assign(new Error('Listings with active requests cannot be modified.'), { status: 409 });
+      }
+
+      for (const field of UPDATE_FIELDS) {
+        if (Object.hasOwn(req.body, field)) lock[field] = req.body[field];
+      }
+      await lock.validate();
+      await lock.save({ session });
+      return lock;
+    });
 
     return res.status(200).json({
       success: true,
@@ -187,6 +205,9 @@ export const updateListing = async (req, res, next) => {
       listing: serializeListing(listing),
     });
   } catch (error) {
+    if ([400, 403, 404, 409].includes(error.status)) {
+      return res.status(error.status).json({ success: false, message: error.message });
+    }
     if (isValidationError(error)) {
       return res.status(400).json({ success: false, message: 'The listing details are invalid.' });
     }
@@ -199,20 +220,40 @@ export const updateListing = async (req, res, next) => {
 
 export const deleteListing = async (req, res, next) => {
   try {
-    const result = await findOwnedListing(req.params.id, req.user.id);
-    if (result.response) {
-      return res.status(result.response.status).json({
-        success: false,
-        message: result.response.message,
-      });
-    }
-
-    await result.listing.deleteOne();
+    await runInTransaction(async (session) => {
+      const listing = await Listing.findOneAndUpdate(
+        { _id: req.params.id, owner: req.user.id, status: { $ne: 'RESERVED' } },
+        { $inc: { requestSequence: 1 } },
+        { new: true, session },
+      );
+      if (!listing) {
+        const result = await findOwnedListing(req.params.id, req.user.id, session);
+        throw Object.assign(new Error(result.response.message), { status: result.response.status });
+      }
+      const hasHistory = await Request.exists({ listing: listing._id }).session(session);
+      if (hasHistory) {
+        throw Object.assign(
+          new Error('Listings with request history cannot be deleted; mark the listing unavailable instead.'),
+          { status: 409 },
+        );
+      }
+      const deletion = await Listing.deleteOne({
+        _id: listing._id,
+        owner: req.user.id,
+        status: { $ne: 'RESERVED' },
+      }, { session });
+      if (deletion.deletedCount !== 1) {
+        throw Object.assign(new Error('Listing changed; try again.'), { status: 409 });
+      }
+    });
     return res.status(200).json({
       success: true,
       message: 'Listing deleted successfully.',
     });
   } catch (error) {
+    if ([403, 404, 409].includes(error.status)) {
+      return res.status(error.status).json({ success: false, message: error.message });
+    }
     return next(error);
   }
 };

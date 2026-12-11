@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict';
 import { after, before, mock, test } from 'node:test';
 import jwt from 'jsonwebtoken';
+import mongoose from 'mongoose';
 import request from 'supertest';
 import app from '../src/app.js';
 import Listing from '../src/models/Listing.js';
+import ExchangeRequest from '../src/models/Request.js';
 import User from '../src/models/User.js';
 
 const originalJwtSecret = process.env.JWT_SECRET;
@@ -22,6 +24,17 @@ const validListing = {
 
 const tokenFor = (id = ownerId) => jwt.sign({ id }, testJwtSecret, { expiresIn: '1h' });
 const asOwner = (requestBuilder) => requestBuilder.set('Authorization', `Bearer ${tokenFor()}`);
+const mockTransaction = (t) =>
+  t.mock.method(mongoose, 'startSession', async () => ({
+    withTransaction: async (operation) => operation(),
+    endSession: async () => {},
+  }));
+const sessionQuery = (result) => ({
+  session: async () => result,
+});
+const existsQuery = (result) => ({
+  session: async () => result,
+});
 
 before(() => {
   process.env.JWT_SECRET = testJwtSecret;
@@ -109,6 +122,7 @@ test('model validation rejects non-finite prices without database access', async
 });
 
 test('owner can update a listing and complete-document validation rejects mismatched price', async (t) => {
+  mockTransaction(t);
   const listing = {
     _id: listingId,
     owner: ownerId,
@@ -124,7 +138,8 @@ test('owner can update a listing and complete-document validation rejects mismat
     },
     async save() { return this; },
   };
-  t.mock.method(Listing, 'findById', async () => listing);
+  t.mock.method(Listing, 'findOneAndUpdate', async () => listing);
+  t.mock.method(ExchangeRequest, 'exists', () => existsQuery(false));
 
   const response = await asOwner(
     request(app).patch(`/api/listings/${listingId}`).send({ title: 'Updated calculator' }),
@@ -139,6 +154,7 @@ test('owner can update a listing and complete-document validation rejects mismat
 });
 
 test('only listing owner can update or delete', async (t) => {
+  mockTransaction(t);
   const listing = {
     _id: listingId,
     owner: ownerId,
@@ -147,7 +163,8 @@ test('only listing owner can update or delete', async (t) => {
     async save() {},
     async deleteOne() {},
   };
-  t.mock.method(Listing, 'findById', async () => listing);
+  t.mock.method(Listing, 'findOneAndUpdate', async () => null);
+  t.mock.method(Listing, 'findById', () => sessionQuery(listing));
 
   const updateResponse = await request(app)
     .patch(`/api/listings/${listingId}`)
@@ -162,13 +179,22 @@ test('only listing owner can update or delete', async (t) => {
 });
 
 test('owner can delete an available listing', async (t) => {
+  mockTransaction(t);
   let deleted = false;
-  t.mock.method(Listing, 'findById', async () => ({
+  const listing = {
     _id: listingId,
     owner: ownerId,
     status: 'ACTIVE',
-    async deleteOne() { deleted = true; },
+  };
+  t.mock.method(Listing, 'findOneAndUpdate', async () => listing);
+  t.mock.method(Listing, 'findById', () => sessionQuery({
+    ...listing,
   }));
+  t.mock.method(ExchangeRequest, 'exists', () => existsQuery(false));
+  t.mock.method(Listing, 'deleteOne', async () => {
+    deleted = true;
+    return { deletedCount: 1 };
+  });
 
   const response = await asOwner(request(app).delete(`/api/listings/${listingId}`));
 
@@ -248,6 +274,7 @@ test('browse rejects invalid filters and limits above maximum', async () => {
 });
 
 test('reserved listings cannot be updated or deleted', async (t) => {
+  mockTransaction(t);
   const listing = {
     _id: listingId,
     owner: ownerId,
@@ -256,7 +283,8 @@ test('reserved listings cannot be updated or deleted', async (t) => {
     async save() {},
     async deleteOne() {},
   };
-  t.mock.method(Listing, 'findById', async () => listing);
+  t.mock.method(Listing, 'findOneAndUpdate', async () => null);
+  t.mock.method(Listing, 'findById', () => sessionQuery(listing));
 
   const updateResponse = await asOwner(
     request(app).patch(`/api/listings/${listingId}`).send({ title: 'Changed item' }),
@@ -265,4 +293,33 @@ test('reserved listings cannot be updated or deleted', async (t) => {
 
   assert.equal(updateResponse.status, 409);
   assert.equal(deleteResponse.status, 409);
+});
+
+test('active requests block listing edits and request history prevents deletion', async (t) => {
+  mockTransaction(t);
+  const listing = {
+    _id: listingId,
+    owner: ownerId,
+    status: 'ACTIVE',
+    ...validListing,
+    async validate() {},
+    async save() {},
+  };
+  let deleteCalled = false;
+  t.mock.method(Listing, 'findOneAndUpdate', async () => listing);
+  t.mock.method(Listing, 'findById', () => sessionQuery(listing));
+  t.mock.method(ExchangeRequest, 'exists', () => existsQuery(true));
+  t.mock.method(Listing, 'deleteOne', async () => {
+    deleteCalled = true;
+    return { deletedCount: 1 };
+  });
+
+  const updateResponse = await asOwner(
+    request(app).patch(`/api/listings/${listingId}`).send({ title: 'Edited title' }),
+  );
+  const deleteResponse = await asOwner(request(app).delete(`/api/listings/${listingId}`));
+
+  assert.equal(updateResponse.status, 409);
+  assert.equal(deleteResponse.status, 409);
+  assert.equal(deleteCalled, false);
 });

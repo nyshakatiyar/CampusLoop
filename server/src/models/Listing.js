@@ -96,6 +96,11 @@ const listingSchema = new mongoose.Schema(
       default: 'ACTIVE',
       index: true,
     },
+    requestSequence: {
+      type: Number,
+      default: 0,
+      select: false,
+    },
   },
   { timestamps: true },
 );
