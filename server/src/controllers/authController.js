@@ -1,6 +1,6 @@
 import bcrypt from 'bcryptjs';
-import jwt from 'jsonwebtoken';
 import User from '../models/User.js';
+import { createAccessToken } from '../config/jwt.js';
 
 const SALT_ROUNDS = 12;
 
@@ -11,11 +11,6 @@ const serializeUser = (user) => ({
   campus: user.campus,
   createdAt: user.createdAt,
 });
-
-const createToken = (user) =>
-  jwt.sign({ id: user._id.toString() }, process.env.JWT_SECRET, {
-    expiresIn: process.env.JWT_EXPIRES_IN,
-  });
 
 const sendDuplicateEmail = (res) =>
   res.status(409).json({
@@ -33,17 +28,25 @@ export const register = async (req, res, next) => {
       campus: req.body.campus,
     });
 
+    const token = createAccessToken(user._id.toString());
     await user.save();
 
     return res.status(201).json({
       success: true,
       message: 'Account created successfully.',
-      token: createToken(user),
+      token,
       user: serializeUser(user),
     });
   } catch (error) {
     if (error.code === 11000) {
       return sendDuplicateEmail(res);
+    }
+
+    if (error.name === 'ValidationError') {
+      return res.status(400).json({
+        success: false,
+        message: 'The account details are invalid.',
+      });
     }
 
     return next(error);
@@ -66,7 +69,7 @@ export const login = async (req, res, next) => {
     return res.status(200).json({
       success: true,
       message: 'Login successful.',
-      token: createToken(user),
+      token: createAccessToken(user._id.toString()),
       user: serializeUser(user),
     });
   } catch (error) {

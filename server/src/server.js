@@ -1,6 +1,7 @@
 import 'dotenv/config';
 import app from './app.js';
 import connectDB from './config/db.js';
+import { validateJwtConfiguration } from './config/jwt.js';
 
 const requiredEnvironmentVariables = [
   'PORT',
@@ -29,6 +30,7 @@ const validateEnvironment = () => {
 
 export const startServer = async () => {
   const port = validateEnvironment();
+  validateJwtConfiguration(process.env.JWT_SECRET, process.env.JWT_EXPIRES_IN);
   await connectDB(process.env.MONGODB_URI);
 
   return new Promise((resolve, reject) => {

@@ -5,6 +5,7 @@ import jwt from 'jsonwebtoken';
 import request from 'supertest';
 import app from '../src/app.js';
 import User from '../src/models/User.js';
+import { validateJwtConfiguration } from '../src/config/jwt.js';
 
 const originalJwtSecret = process.env.JWT_SECRET;
 const originalJwtExpiresIn = process.env.JWT_EXPIRES_IN;
@@ -75,6 +76,73 @@ test('registration reports duplicate email key errors as 409', async (t) => {
     success: false,
     message: 'An account with this email already exists.',
   });
+});
+
+test('JWT configuration validation rejects an invalid expiry', () => {
+  assert.throws(
+    () => validateJwtConfiguration(testJwtSecret, 'not-a-valid-duration'),
+    /expiresIn/i,
+  );
+});
+
+test('registration does not persist a user when JWT signing fails', async (t) => {
+  const originalExpiresIn = process.env.JWT_EXPIRES_IN;
+  process.env.JWT_EXPIRES_IN = 'not-a-valid-duration';
+  let saveCalled = false;
+  t.mock.method(User.prototype, 'save', async () => {
+    saveCalled = true;
+  });
+
+  try {
+    const response = await request(app).post('/api/auth/register').send(validRegistration);
+
+    assert.equal(response.status, 500);
+    assert.deepEqual(response.body, {
+      success: false,
+      message: 'An unexpected error occurred.',
+    });
+    assert.equal(saveCalled, false);
+  } finally {
+    if (originalExpiresIn === undefined) {
+      delete process.env.JWT_EXPIRES_IN;
+    } else {
+      process.env.JWT_EXPIRES_IN = originalExpiresIn;
+    }
+  }
+});
+
+test('registration maps Mongoose validation failures to 400', async (t) => {
+  t.mock.method(User.prototype, 'save', async () => {
+    const error = new Error('schema details should not be exposed');
+    error.name = 'ValidationError';
+    throw error;
+  });
+
+  const response = await request(app).post('/api/auth/register').send(validRegistration);
+
+  assert.equal(response.status, 400);
+  assert.deepEqual(response.body, {
+    success: false,
+    message: 'The account details are invalid.',
+  });
+});
+
+test('unexpected errors remain generic and diagnostics omit error messages', async (t) => {
+  t.mock.method(User.prototype, 'save', async () => {
+    const error = new Error('private database details');
+    error.code = 13;
+    throw error;
+  });
+  const log = t.mock.method(console, 'error', () => {});
+
+  const response = await request(app).post('/api/auth/register').send(validRegistration);
+
+  assert.equal(response.status, 500);
+  assert.deepEqual(response.body, {
+    success: false,
+    message: 'An unexpected error occurred.',
+  });
+  assert.equal(JSON.stringify(log.mock.calls).includes('private database details'), false);
 });
 
 test('registration rejects passwords over bcrypt byte limit', async () => {
