@@ -1,16 +1,5 @@
-# React + Vite
+# CampusLoop client
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+The client uses `VITE_API_URL` as its API base URL. Authentication tokens are persisted in `localStorage` for this assessment. This is convenient for session restoration, but JavaScript-accessible storage means a cross-site scripting vulnerability could expose a token; production deployments should consider secure, `HttpOnly`, `SameSite` cookies and appropriate CSRF protection. Passwords are never stored locally.
 
-Currently, two official plugins are available:
-
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
-
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+Marketplace, listing management, requests, dashboard, and profile pages are marked as Phase 2 placeholders; their routes do not yet implement those features.

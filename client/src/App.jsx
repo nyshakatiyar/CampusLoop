@@ -1,26 +1,26 @@
+import { BrowserRouter } from 'react-router-dom';
+import { Toaster } from 'react-hot-toast';
+import { AuthProvider } from './context/AuthContext.jsx';
+import AppRouter from './routes/AppRouter';
 
-function App() {
+export default function App() {
   return (
-    <div className="min-h-screen bg-green-50 flex items-center justify-center">
-      <div className="bg-white p-10 rounded-2xl shadow-lg text-center">
-        <h1 className="text-5xl font-bold text-green-800">
-          CampusLoop
-        </h1>
-
-        <p className="mt-4 text-gray-600 text-lg">
-          Buy. Sell. Borrow. Donate.
-        </p>
-
-        <p className="mt-2 text-gray-500">
-          Give student essentials a second life.
-        </p>
-
-        <button className="mt-6 bg-green-700 text-white px-6 py-3 rounded-lg hover:bg-green-800">
-          Explore Marketplace
-        </button>
-      </div>
-    </div>
-  )
+    <BrowserRouter>
+      <AuthProvider>
+        <AppRouter />
+        <Toaster
+          position="top-center"
+          toastOptions={{
+            duration: 3600,
+            style: {
+              border: '1px solid #e5e9e3',
+              borderRadius: '12px',
+              color: '#18372c',
+              fontSize: '14px',
+            },
+          }}
+        />
+      </AuthProvider>
+    </BrowserRouter>
+  );
 }
-
-export default App
