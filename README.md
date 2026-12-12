@@ -217,6 +217,52 @@ The backend tests use `node --test` with Supertest and mocked data-layer behavio
 - **Explicit demo writes:** seed and attachment scripts have development/database checks and opt-in gates. Existing data is not overwritten, and photo attachment has a dry-run-first workflow.
 - **Focused scope:** the product supports student listings and exchange requests; payment processing and chat are intentionally out of scope.
 
+## Code0-Assisted Development
+
+The five activities below are grounded in retained local Code0 plans/task records and repository outcomes. The architecture-planning prompt was not retained and is labeled as reconstructed; the saved task briefs are not execution transcripts. Human-review summaries describe decisions visible in the approved plans and final source; no separate review transcript is available. Source files and commits verify implementation outcomes, not sole authorship by an AI tool. See the [detailed Code0 activity report](docs/codezero-activities.md).
+
+### 1. System architecture and implementation planning
+
+- **Code0 task:** Reconstructed summary, not a verbatim prompt: plan the initial backend structure and implementation sequence before marketplace features.
+- **AI assistance:** A retained Code0 backend-foundation plan outlined database startup, Express app/error handling, a health endpoint, and tests isolated from MongoDB.
+- **Human review:** Kept fail-fast configuration, safe error responses, and a testable app/server separation.
+- **Independent verification:** Health and 404 tests are in the backend suite; the latest recorded full run passed 46/46 tests.
+- **Outcome:** Backend foundation in [app.js](server/src/app.js), [server.js](server/src/server.js), [db.js](server/src/config/db.js), and [health.test.js](server/tests/health.test.js); see commit [b1ec7ea](https://github.com/nyshakatiyar/CampusLoop/commit/b1ec7ea).
+
+### 2. JWT authentication and registration error debugging
+
+- **Code0 task:** A saved task brief asked for diagnosis of a live registration failure; the earlier authentication-implementation prompt is available only as a plan, so its summary is reconstructed.
+- **AI assistance:** Code0 plans covered the User model, validation, JWT authentication, safe user serialization, and debugging invalid JWT configuration and registration persistence order.
+- **Human review:** Preserved bcrypt password handling and byte limits, validated JWT configuration before startup, signed before saving a new account, and kept diagnostics free of credentials.
+- **Independent verification:** Auth regression tests are included in the 46 passing backend tests; separate live authentication verification was reported earlier and was not repeated for this documentation review.
+- **Outcome:** [authController.js](server/src/controllers/authController.js), [jwt.js](server/src/config/jwt.js), and [auth.test.js](server/tests/auth.test.js); see commits [6aa2804](https://github.com/nyshakatiyar/CampusLoop/commit/6aa2804) and [4464d09](https://github.com/nyshakatiyar/CampusLoop/commit/4464d09).
+
+### 3. Marketplace CRUD, search, filtering, and validation
+
+- **Code0 task:** The saved task brief requested listing CRUD with owner authorization, search, filtering, sorting, pagination, validation, and mocked tests.
+- **AI assistance:** Code0 planning covered the listing schema, validators, routes, controller, and test coverage.
+- **Human review:** Kept owner/campus server-derived, enforced type/price/date rules, bounded search, and whitelisted sort orders.
+- **Independent verification:** Listing regression tests are included in the 46 passing backend tests; live CRUD verification was reported earlier, not rerun here.
+- **Outcome:** [Listing.js](server/src/models/Listing.js), [listingController.js](server/src/controllers/listingController.js), and [listing.test.js](server/tests/listing.test.js); see commit [6242f86](https://github.com/nyshakatiyar/CampusLoop/commit/6242f86).
+
+### 4. Transactional exchange requests and concurrency protection
+
+- **Code0 task:** The saved task brief requested MongoDB-transaction-backed request lifecycle, reservation/state transitions, dashboard endpoints, and tests.
+- **AI assistance:** Code0 planning covered transactional request services, participant authorization, listing reservation, history preservation, and concurrent conflict tests.
+- **Human review:** Kept the no-non-transaction-fallback rule, active-request uniqueness, conditional state transitions, and owner/requester permission boundaries.
+- **Independent verification:** The 46-test suite includes mocked competing-acceptance and transaction-failure tests. Independent live MongoDB/concurrency verification was reported earlier; it was not repeated here.
+- **Outcome:** [requestService.js](server/src/services/requestService.js), [requestController.js](server/src/controllers/requestController.js), and [request.test.js](server/tests/request.test.js); see commit [ef10dd5](https://github.com/nyshakatiyar/CampusLoop/commit/ef10dd5).
+
+### 5. React frontend foundation and authentication integration
+
+- **Code0 task:** The saved task brief requested a responsive Vite/React foundation, shared UI, Axios integration, AuthContext, login/registration, and protected routes.
+- **AI assistance:** Code0 planning covered the frontend structure, design system, session restoration, API error handling, and authentication screens.
+- **Human review:** Reused installed dependencies and backend contracts, kept incomplete Phase 2 routes explicitly identified, and documented the localStorage token tradeoff.
+- **Independent verification:** The latest recorded frontend lint and production build both passed; browser end-to-end testing is not automated.
+- **Outcome:** [AuthContext.jsx](client/src/context/AuthContext.jsx), [client.js](client/src/api/client.js), and [AppRouter.jsx](client/src/routes/AppRouter.jsx); see commit [bee0523](https://github.com/nyshakatiyar/CampusLoop/commit/bee0523).
+
+**After CodeZero:** Project history records a CodeZero token-exchange HTTP 429 authentication failure. Subsequent marketplace Phase 2 work, request-action UI fixes, demo seeding, image preparation, and this documentation were assisted by GitHub Copilot and are not attributed to Code0.
+
 ## Known limitations
 
 - The dashboard/API returns at most **20 recent owned listings**. Use **My Listings** for the separate listings view; older records are not included in the dashboard payload.
