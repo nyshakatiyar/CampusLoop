@@ -6,13 +6,60 @@ CampusLoop is a campus marketplace for students to sell, lend, donate, and find 
 
 ## Screenshots
 
-![CampusLoop landing page](docs/screenshots/landing.png)
+### 1. Landing Page
 
-![Marketplace filters and illustrative demo listings](docs/screenshots/marketplace-filtered.png)
+<p align="center">
+  <img src="docs/screenshots/landing.png" alt="CampusLoop landing page with its campus-sharing message and marketplace call to action" width="100%">
+</p>
+<p align="center"><sub>The forest-green and off-white landing page introduces the student marketplace.</sub></p>
 
-![Responsive My Listings page](docs/screenshots/mobile-listing.png)
+### 2. Student Authentication — Login and Registration
 
-These are selected from the screenshots already in `docs/screenshots/`. Other captures containing personal names or outdated request actions are intentionally not embedded here.
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <img src="docs/screenshots/login.png" alt="Login page with blank email and password fields" width="100%">
+      <br><sub>Login</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="docs/screenshots/register.png" alt="Registration page with blank name, email, campus, and password fields" width="100%">
+      <br><sub>Create an account</sub>
+    </td>
+  </tr>
+</table>
+
+### 3. Marketplace — Product Listings, Photographs, Search and Filters
+
+<p align="center">
+  <img src="docs/screenshots/marketplace-filtered.png" alt="Marketplace with search and category, type, condition, sort, price, and campus filters above illustrated product listings" width="100%">
+</p>
+<p align="center"><sub>Filtered demo listings use illustrative, credited photographs; they do not represent the exact items or their condition.</sub></p>
+
+### 4. Student Dashboard
+
+No existing dashboard screenshot can be included without showing account names or profile details.
+
+### 5. My Listings
+
+<p align="center">
+  <img src="docs/screenshots/my-listings.png" alt="My Listings page for a fictional seeded demo student, showing three active listings with illustrative photographs" width="100%">
+</p>
+<p align="center"><sub>This capture uses the fictional demo account and demo listings; item photographs are illustrative.</sub></p>
+
+### 6. Exchange Request Workflow — Incoming, Outgoing, Confirmation and Accepted
+
+No request-workflow capture is included. Available screenshots either show account details, display outdated Accept and Decline actions on a pending outgoing request, or use the superseded “Keep it” confirmation label. They are intentionally excluded so the gallery does not document incorrect permissions or stale UI.
+
+### 7. Empty-State Handling
+
+No empty-state capture is included because the available dashboard and My Listings empty-state screenshots show account names. No replacement screenshot was created.
+
+### 8. Responsive Mobile Experience
+
+<p align="center">
+  <img src="docs/screenshots/mobile-listing.png" alt="Mobile My Listings page showing the recent-listing limit notice and a wireless mouse card" width="360">
+</p>
+<p align="center"><sub>A narrow-screen listing view with the recent-listing limit notice and product image.</sub></p>
 
 ## Features
 
