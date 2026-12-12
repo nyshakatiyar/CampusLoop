@@ -9,6 +9,17 @@ const statusClass = {
   COMPLETED: 'badge-completed',
 };
 
+const statusLabel = {
+  ACTIVE: 'Available',
+  RESERVED: 'Reserved',
+  UNAVAILABLE: 'Unavailable',
+  PENDING: 'Pending',
+  ACCEPTED: 'Accepted',
+  REJECTED: 'Declined',
+  CANCELLED: 'Cancelled',
+  COMPLETED: 'Completed',
+};
+
 export default function StatusBadge({ status }) {
-  return <span className={`status-badge ${statusClass[status] || 'badge-muted'}`}>{status}</span>;
+  return <span className={`status-badge ${statusClass[status] || 'badge-muted'}`}>{statusLabel[status] || status}</span>;
 }

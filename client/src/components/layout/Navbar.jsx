@@ -41,6 +41,7 @@ export default function Navbar() {
             {isAuthenticated && (
               <>
                 <NavLink className={navClass} to="/dashboard" onClick={closeMenu}>Dashboard</NavLink>
+                <NavLink className={navClass} to="/my-listings" onClick={closeMenu}>My listings</NavLink>
                 <NavLink className={navClass} to="/requests" onClick={closeMenu}>Requests</NavLink>
               </>
             )}

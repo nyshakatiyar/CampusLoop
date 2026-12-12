@@ -1,3 +1,4 @@
+import { forwardRef } from 'react';
 import { LoaderCircle } from 'lucide-react';
 
 const variants = {
@@ -6,15 +7,16 @@ const variants = {
   quiet: 'button-quiet',
 };
 
-export default function Button({
+const Button = forwardRef(function Button({
   children,
   variant = 'primary',
   loading = false,
   className = '',
   ...props
-}) {
+}, ref) {
   return (
     <button
+      ref={ref}
       className={`button ${variants[variant]} ${className}`}
       disabled={loading || props.disabled}
       {...props}
@@ -23,4 +25,6 @@ export default function Button({
       {children}
     </button>
   );
-}
+});
+
+export default Button;
