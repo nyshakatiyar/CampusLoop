@@ -3,6 +3,7 @@ import { ArrowLeft, CalendarDays, MapPin, Pencil, ShieldCheck, Trash2 } from 'lu
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import PageContainer from '../components/layout/PageContainer';
+import ListingImage from '../components/marketplace/ListingImage';
 import Button from '../components/ui/Button';
 import ConfirmDialog from '../components/ui/ConfirmDialog';
 import { EmptyState, ErrorState } from '../components/ui/States';
@@ -112,14 +113,12 @@ export default function ListingDetailPage() {
       <Link className="back-link" to="/marketplace"><ArrowLeft size={16} /> Back to marketplace</Link>
       {deleteError && <p className="form-error listing-inline-error" role="alert">{deleteError}</p>}
       <article className="listing-detail">
-        <div className="listing-detail-image">
-          <span className="listing-image-placeholder" aria-hidden="true">CL</span>
-          {listing.imageUrl && <img src={listing.imageUrl} alt={listing.title} onError={(event) => { event.currentTarget.hidden = true; }} />}
+        <ListingImage listing={listing} className="listing-detail-image" loading="eager">
           <div className="listing-detail-image-badges">
             <StatusBadge status={listing.status} />
             <span className="listing-type-pill">{typeLabel(listing.type)}</span>
           </div>
-        </div>
+        </ListingImage>
         <div className="listing-detail-content">
           <div className="listing-detail-topline"><span className="eyebrow">{categoryLabel(listing.category)}</span><span className="listing-detail-condition">{conditionLabel(listing.condition)}</span></div>
           <h1>{listing.title}</h1>

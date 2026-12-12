@@ -12,12 +12,12 @@ import { LISTING_CATEGORIES, LISTING_CONDITIONS, LISTING_TYPES } from '../utils/
 
 const PAGE_SIZE = 12;
 
-function FilterSelect({ id, label, value, options, onChange }) {
+function FilterSelect({ id, label, allLabel, value, options, onChange }) {
   return (
     <div className="filter-field">
       <label htmlFor={id}>{label}</label>
       <select id={id} value={value} onChange={onChange}>
-        <option value="">All {label.toLowerCase()}</option>
+        <option value="">{allLabel}</option>
         {options.map(([key, name]) => <option key={key} value={key}>{name}</option>)}
       </select>
     </div>
@@ -151,9 +151,9 @@ export default function MarketplacePage() {
             </button>
           )}
         </div>
-        <FilterSelect id="filter-category" label="Category" value={searchParams.get('category') || ''} options={LISTING_CATEGORIES} onChange={(event) => updateQuery('category', event.target.value)} />
-        <FilterSelect id="filter-type" label="Type" value={searchParams.get('type') || ''} options={LISTING_TYPES} onChange={(event) => updateQuery('type', event.target.value)} />
-        <FilterSelect id="filter-condition" label="Condition" value={searchParams.get('condition') || ''} options={LISTING_CONDITIONS} onChange={(event) => updateQuery('condition', event.target.value)} />
+        <FilterSelect id="filter-category" label="Category" allLabel="All categories" value={searchParams.get('category') || ''} options={LISTING_CATEGORIES} onChange={(event) => updateQuery('category', event.target.value)} />
+        <FilterSelect id="filter-type" label="Type" allLabel="All types" value={searchParams.get('type') || ''} options={LISTING_TYPES} onChange={(event) => updateQuery('type', event.target.value)} />
+        <FilterSelect id="filter-condition" label="Condition" allLabel="All conditions" value={searchParams.get('condition') || ''} options={LISTING_CONDITIONS} onChange={(event) => updateQuery('condition', event.target.value)} />
         <div className="filter-field">
           <label htmlFor="filter-sort">Sort by</label>
           <select id="filter-sort" value={searchParams.get('sort') || 'newest'} onChange={(event) => updateQuery('sort', event.target.value === 'newest' ? '' : event.target.value)}>

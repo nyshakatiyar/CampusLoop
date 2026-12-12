@@ -33,7 +33,9 @@ export default function RequestCard({ exchangeRequest, direction, actions }) {
         )}
       </div>
       {exchangeRequest.message && <p className="request-message">“{exchangeRequest.message}”</p>}
-      {actions && <div className="request-card-actions">{actions}</div>}
+      {actions && ['PENDING', 'ACCEPTED'].includes(exchangeRequest.status) && (
+        <div className="request-card-actions">{actions}</div>
+      )}
     </article>
   );
 }

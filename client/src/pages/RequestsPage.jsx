@@ -10,6 +10,7 @@ import { getMyRequests, acceptExchangeRequest, rejectExchangeRequest, cancelExch
 import { getApiError } from '../api/client';
 import useAuth from '../hooks/useAuth';
 import { REQUEST_STATUSES } from '../utils/marketplace';
+import { getRequestActionPermissions } from '../utils/requestPermissions';
 import toast from 'react-hot-toast';
 
 const actionMethods = {
@@ -93,21 +94,19 @@ export default function RequestsPage() {
     }
   };
 
-  const getActions = (exchangeRequest) => {
-    const isOwner = exchangeRequest.owner?.id === user?.id;
-    const isRequester = exchangeRequest.requester?.id === user?.id;
+  const getActions = (exchangeRequest, viewDirection) => {
+    const permissions = getRequestActionPermissions(exchangeRequest, viewDirection, user);
     const controls = [];
-    if (isOwner && exchangeRequest.status === 'PENDING') {
+    if (permissions.canAccept) {
       controls.push(<Button key="accept" type="button" disabled={Boolean(mutationId)} onClick={() => requestConfirmation(exchangeRequest, 'accept')}>Accept</Button>);
+    }
+    if (permissions.canReject) {
       controls.push(<Button key="reject" type="button" variant="secondary" disabled={Boolean(mutationId)} onClick={() => requestConfirmation(exchangeRequest, 'reject')}>Decline</Button>);
     }
-    if (
-      (exchangeRequest.status === 'PENDING' && isRequester) ||
-      (exchangeRequest.status === 'ACCEPTED' && (isRequester || isOwner))
-    ) {
+    if (permissions.canCancel) {
       controls.push(<Button key="cancel" type="button" variant="quiet" disabled={Boolean(mutationId)} onClick={() => requestConfirmation(exchangeRequest, 'cancel')}>Cancel</Button>);
     }
-    if (isOwner && exchangeRequest.status === 'ACCEPTED') {
+    if (permissions.canComplete) {
       controls.push(<Button key="complete" type="button" variant="secondary" disabled={Boolean(mutationId)} onClick={() => requestConfirmation(exchangeRequest, 'complete')}>Mark complete</Button>);
     }
     return controls.length ? controls : null;
@@ -153,7 +152,7 @@ export default function RequestsPage() {
                 key={exchangeRequest.id}
                 exchangeRequest={exchangeRequest}
                 direction={direction}
-                actions={getActions(exchangeRequest)}
+                actions={getActions(exchangeRequest, direction)}
               />
             ))}
           </div>

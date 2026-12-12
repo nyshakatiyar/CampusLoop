@@ -6,7 +6,7 @@ export default function ConfirmDialog({
   title,
   description,
   confirmLabel = 'Confirm',
-  cancelLabel = 'Keep it',
+  cancelLabel = 'Go back',
   busy = false,
   destructive = false,
   onConfirm,

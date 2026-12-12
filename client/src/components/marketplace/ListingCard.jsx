@@ -1,6 +1,7 @@
 import { ArrowUpRight, MapPin } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import StatusBadge from '../ui/StatusBadge';
+import ListingImage from './ListingImage';
 import { categoryLabel, conditionLabel, formatPrice, typeLabel } from '../../utils/marketplace';
 
 export default function ListingCard({ listing }) {
@@ -11,14 +12,10 @@ export default function ListingCard({ listing }) {
         to={`/listings/${listing.id}`}
         aria-label={`View ${listing.title}`}
       >
-        <div className="listing-card-image">
-          <span aria-hidden="true" className="listing-image-placeholder">CL</span>
-          {listing.imageUrl && (
-            <img src={listing.imageUrl} alt={listing.title} loading="lazy" onError={(event) => { event.currentTarget.hidden = true; }} />
-          )}
+        <ListingImage listing={listing} className="listing-card-image">
           <span className="listing-type-pill">{typeLabel(listing.type)}</span>
           {listing.status && <StatusBadge status={listing.status} />}
-        </div>
+        </ListingImage>
         <div className="listing-card-body">
           <div className="listing-card-category">{categoryLabel(listing.category)}</div>
           <h2>{listing.title}</h2>
